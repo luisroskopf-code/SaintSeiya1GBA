@@ -1,0 +1,44 @@
+
+name: Build Saint Seiya GBA
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget
+          wget -q https://apt.devkitpro.org/install-devkitpro-pacman
+          chmod +x install-devkitpro-pacman
+          sudo ./install-devkitpro-pacman
+
+      - name: Instalar compilador GBA
+        run: |
+          sudo dkp-pacman -Sy --noconfirm
+          sudo dkp-pacman -S --noconfirm gba-dev
+
+      - name: Configurar entorno
+        run: |
+          echo "DEVKITPRO=/opt/devkitpro" >> $GITHUB_ENV
+          echo "DEVKITARM=/opt/devkitpro/devkitARM" >> $GITHUB_ENV
+          echo "/opt/devkitpro/tools/bin" >> $GITHUB_PATH
+          echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
+
+      - name: Compilar juego
+        run: make
+
+      - name: Guardar ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saint-Seiya-GBA
+          path: saint_seiya.gba
