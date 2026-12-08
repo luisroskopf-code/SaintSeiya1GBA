@@ -1,0 +1,26 @@
+name: Build Saint Seiya GBA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Instalar devkitARM
+        uses: devkitPro/setup-devkitarm@v1
+
+      - name: Compilar juego
+        run: make
+
+      - name: Guardar ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saint-Seiya-GBA
+          path: "*.gba"
