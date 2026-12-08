@@ -1,3 +1,4 @@
+
 name: Build Saint Seiya GBA
 
 on:
@@ -13,11 +14,13 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Instalar devkitARM
-        uses: devkitPro/setup-devkitarm@v1
-
-      - name: Compilar juego
-        run: make
+      - name: Compilar con devkitPro
+        run: |
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            devkitpro/devkitarm:latest \
+            make
 
       - name: Guardar ROM
         uses: actions/upload-artifact@v4
