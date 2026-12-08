@@ -1,34 +1,56 @@
 
+.SUFFIXES:
+
+ifeq ($(strip $(DEVKITARM)),)
+$(error DEVKITARM no esta configurado)
+endif
+
+include $(DEVKITARM)/gba_rules
+
 TARGET := saint_seiya
 BUILD := build
-
-SOURCE := src
+SOURCES := src
 INCLUDES :=
 
-CFILES := $(wildcard $(SOURCE)/*.c)
-OFILES := $(CFILES:.c=.o)
-
 ARCH := -mthumb -mthumb-interwork
+CFLAGS := -g -Wall -O2 -mcpu=arm7tdmi -mtune=arm7tdmi $(ARCH)
 
-CFLAGS := -g -Wall -O2 \
-$(ARCH) \
--mcpu=arm7tdmi \
-$(INCLUDES)
+LIBS := -lgba
+LIBDIRS := $(LIBGBA)
 
-LDFLAGS := -specs=gba.specs $(ARCH)
+ifneq ($(BUILD),$(notdir $(CURDIR)))
 
-LIBS := -ltonc
+export OUTPUT := $(CURDIR)/$(TARGET)
+export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
+export DEPSDIR := $(CURDIR)/$(BUILD)
 
-.PHONY: all clean
+CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
+export OFILES := $(CFILES:.c=.o)
 
-all: $(TARGET).gba
+export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
+-I$(LIBGBA)/include -I$(CURDIR)/$(BUILD)
 
-$(TARGET).gba: $(OFILES)
-	$(CC) $(LDFLAGS) $(OFILES) $(LIBS) -o $(BUILD)/$(TARGET).elf
-	$(OBJCOPY) -O binary $(BUILD)/$(TARGET).elf $@
+export LIBPATHS := -L$(LIBGBA)/lib
 
-$(SOURCE)/%.o: $(SOURCE)/%.c
-	$(CC) $(CFLAGS) -c $< -o $@
+.PHONY: all clean $(BUILD)
+
+all: $(BUILD)
+
+$(BUILD):
+	mkdir -p $@
+	$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
 clean:
-	rm -rf $(BUILD) *.gba $(SOURCE)/*.o
+	rm -rf $(BUILD) $(TARGET).elf $(TARGET).gba
+
+else
+
+DEPENDS := $(OFILES:.o=.d)
+
+$(OUTPUT).gba: $(OUTPUT).elf
+
+$(OUTPUT).elf: $(OFILES)
+
+-include $(DEPENDS)
+
+endif
